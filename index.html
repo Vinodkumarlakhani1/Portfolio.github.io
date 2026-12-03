@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vinod Kumar — Software Developer | React, Next.js & Vue.js</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+            },
+            accent: {
+              400: '#a78bfa',
+              500: '#8b5cf6',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    html:not(.dark) .glass-card {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
+    }
+
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out, box-shadow 0.25s ease;
+      will-change: transform;
+    }
+
+    .tilt-card-inner {
+      transform: translateZ(20px);
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .float-slow {
+      animation: floatSlow 5s ease-in-out infinite;
+    }
+
+    .nav-link.active {
+      color: #38bdf8;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 antialiased">
+
+  <!-- Full-Screen 3D Three.js Background -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden items-center gap-2.5 rounded-xl bg-sky-500 px-4 py-3 text-sm font-medium text-white shadow-xl shadow-sky-500/25 transition-all">
+    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+    <span id="toast-msg">Copied to clipboard</span>
+  </div>
+
+  <!-- Navbar -->
+  <header class="fixed top-0 left-0 right-0 z-40 border-b border-slate-800/60 dark:border-slate-800/60 bg-slate-950/75 dark:bg-slate-950/75 backdrop-blur-xl transition-colors">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#home" class="flex items-center gap-2.5 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-violet-500 flex items-center justify-center text-white font-bold text-sm shadow-lg shadow-sky-500/25 group-hover:scale-105 transition-transform">
+          VK
+        </div>
+        <span class="font-bold tracking-tight text-base sm:text-lg">Vinod<span class="text-sky-400">.dev</span></span>
+      </a>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
+        <a href="#about" class="nav-link hover:text-sky-400 transition-colors">About</a>
+        <a href="#skills" class="nav-link hover:text-sky-400 transition-colors">Skills</a>
+        <a href="#experience" class="nav-link hover:text-sky-400 transition-colors">Experience</a>
+        <a href="#projects" class="nav-link hover:text-sky-400 transition-colors">Work</a>
+        <a href="#education" class="nav-link hover:text-sky-400 transition-colors">Education</a>
+        <a href="#contact" class="nav-link hover:text-sky-400 transition-colors">Contact</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <button id="theme-toggle" aria-label="Toggle theme" class="p-2 rounded-lg border border-slate-700/60 hover:border-sky-400/60 text-slate-300 hover:text-sky-400 transition-colors">
+          <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+        </button>
+        <button id="open-cv-modal" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold shadow-lg shadow-sky-500/25 transition-all">
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+          Resume
+        </button>
+        <button id="mobile-menu-btn" aria-label="Open menu" class="md:hidden p-2 rounded-lg border border-slate-700/60 text-slate-300">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-slate-800/60 bg-slate-950/95 px-4 py-4 space-y-2 text-sm">
+      <a href="#about" class="mobile-nav-link block py-2 px-3 rounded-lg hover:bg-slate-800/60">About</a>
+      <a href="#skills" class="mobile-nav-link block py-2 px-3 rounded-lg hover:bg-slate-800/60">Skills</a>
+      <a href="#experience" class="mobile-nav-link block py-2 px-3 rounded-lg hover:bg-slate-800/60">Experience</a>
+      <a href="#projects" class="mobile-nav-link block py-2 px-3 rounded-lg hover:bg-slate-800/60">Work</a>
+      <a href="#education" class="mobile-nav-link block py-2 px-3 rounded-lg hover:bg-slate-800/60">Education</a>
+      <a href="#contact" class="mobile-nav-link block py-2 px-3 rounded-lg hover:bg-slate-800/60">Contact</a>
+      <button id="open-cv-modal-mobile" class="w-full mt-2 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-sky-500 text-white font-semibold">
+        <i data-lucide="file-text" class="w-4 h-4"></i> View Resume Summary
+      </button>
+    </div>
+  </header>
+
+  <main class="relative z-10">
+
+    <!-- HERO SECTION -->
+    <section id="home" class="min-h-screen flex items-center pt-20 pb-16 px-4 sm:px-6">
+      <div class="max-w-6xl mx-auto w-full grid lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-card text-xs font-medium text-sky-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Available for Frontend &amp; Full-Stack Opportunities · Karachi, Pakistan
+          </div>
+
+          <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
+            Hi, I'm <span class="gradient-text">Vinod Kumar</span>
+          </h1>
+
+          <p class="text-lg sm:text-xl font-semibold text-slate-300">
+            Software Developer specializing in <span id="typed-role" class="text-sky-400">React.js &amp; Next.js</span>
+          </p>
+
+          <p class="text-slate-400 text-base leading-relaxed max-w-2xl">
+            Experienced Web Developer adept in all stages of advanced web development—building responsive, high-performance, user-friendly applications with clean code, reusable UI components, and seamless RESTful API integrations.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <a href="#projects" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-violet-500 hover:from-sky-400 hover:to-violet-400 text-white font-semibold text-sm shadow-xl shadow-sky-500/25 transition-all">
+              Explore My Work <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
+            <a href="#contact" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl glass-card hover:border-sky-400/50 font-semibold text-sm transition-all">
+              <i data-lucide="mail" class="w-4 h-4 text-sky-400"></i> Get In Touch
+            </a>
+            <a href="https://github.com/Vinodkumarlakhani1" target="_blank" rel="noopener noreferrer" aria-label="GitHub" class="p-3 rounded-xl glass-card hover:border-sky-400/50 hover:text-sky-400 transition-all">
+              <i data-lucide="github" class="w-5 h-5"></i>
+            </a>
+            <a href="https://www.linkedin.com/in/vinodkumarlakhani/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" class="p-3 rounded-xl glass-card hover:border-sky-400/50 hover:text-sky-400 transition-all">
+              <i data-lucide="linkedin" class="w-5 h-5"></i>
+            </a>
+          </div>
+
+          <!-- Quick Stats from CV -->
+          <div class="grid grid-cols-3 gap-4 pt-6 max-w-lg">
+            <div class="glass-card rounded-2xl p-4 text-center">
+              <div class="text-2xl font-extrabold text-sky-400">5+</div>
+              <div class="text-xs text-slate-400 mt-0.5">Years in Web Dev</div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 text-center">
+              <div class="text-2xl font-extrabold text-violet-400">14+</div>
+              <div class="text-xs text-slate-400 mt-0.5">Core Technologies</div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 text-center">
+              <div class="text-2xl font-extrabold text-emerald-400">4</div>
+              <div class="text-xs text-slate-400 mt-0.5">Industry Roles</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive 3D Developer Card -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="tilt-card w-full max-w-sm glass-card rounded-3xl p-6 sm:p-7 relative overflow-hidden float-slow">
+            <div class="absolute -top-20 -right-20 w-44 h-44 bg-sky-500/20 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-20 -left-20 w-44 h-44 bg-violet-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="tilt-card-inner relative space-y-5">
+              <div class="flex items-center justify-between">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-400 via-indigo-500 to-purple-500 flex items-center justify-center text-2xl font-extrabold text-white shadow-lg">
+                  VK
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  Apricart · Present
+                </span>
+              </div>
+
+              <div>
+                <h2 class="text-xl font-bold">Vinod Kumar</h2>
+                <p class="text-sm text-sky-400 font-medium">Front End React JS &amp; Vue.JS Developer</p>
+              </div>
+
+              <!-- Code Snippet Visual -->
+              <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-4 font-mono text-xs text-slate-300 space-y-1.5">
+                <div><span class="text-violet-400">const</span> <span class="text-sky-400">developer</span> = &#123;</div>
+                <div class="pl-4">stack: [<span class="text-emerald-400">'React'</span>, <span class="text-emerald-400">'Next.js'</span>, <span class="text-emerald-400">'Vue'</span>],</div>
+                <div class="pl-4">state: [<span class="text-emerald-400">'Redux'</span>, <span class="text-emerald-400">'Vuex'</span>],</div>
+                <div class="pl-4">location: <span class="text-amber-300">'Karachi, PK'</span>,</div>
+                <div class="pl-4">focus: <span class="text-amber-300">'Pixel-Perfect UI'</span></div>
+                <div>&#125;;</div>
+              </div>
+
+              <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
+                <span class="flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-400"></i> Karachi, Pakistan</span>
+                <span class="flex items-center gap-1.5"><i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-violet-400"></i> BE Computer Sys.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT & WHAT I DO -->
+    <section id="about" class="py-20 px-4 sm:px-6 reveal">
+      <div class="max-w-6xl mx-auto space-y-12">
+        <div class="max-w-3xl space-y-3">
+          <p class="text-xs font-bold uppercase tracking-widest text-sky-400">About Me</p>
+          <h2 class="text-3xl sm:text-4xl font-bold">Building scalable, pixel-perfect web experiences</h2>
+          <p class="text-slate-400 leading-relaxed">
+            I am a Computer Systems Engineering graduate from Jamia Hamdard University, Karachi, working across modern JavaScript frameworks and full-stack web technologies. Whether collaborating in Agile cross-functional teams or self-managing independent builds, I focus on clean architecture, responsive UI, thorough debugging, and smooth performance.
+          </p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div class="tilt-card glass-card rounded-2xl p-6 space-y-3">
+            <div class="w-11 h-11 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+              <i data-lucide="layers" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-base">Reusable UI Systems</h3>
+            <p class="text-sm text-slate-400">Modular React.js, Next.js &amp; Vue.js component libraries with Tailwind CSS &amp; Bootstrap.</p>
+          </div>
+
+          <div class="tilt-card glass-card rounded-2xl p-6 space-y-3">
+            <div class="w-11 h-11 rounded-xl bg-violet-500/15 text-violet-400 flex items-center justify-center">
+              <i data-lucide="zap" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-base">Performance &amp; State</h3>
+            <p class="text-sm text-slate-400">Predictable state management with Redux &amp; Vuex plus front-end speed optimization.</p>
+          </div>
+
+          <div class="tilt-card glass-card rounded-2xl p-6 space-y-3">
+            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="plug" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-base">REST API &amp; Full-Stack</h3>
+            <p class="text-sm text-slate-400">Seamless client-server integration using Axios, AJAX, JSON, PHP, Laravel &amp; MySQL.</p>
+          </div>
+
+          <div class="tilt-card glass-card rounded-2xl p-6 space-y-3">
+            <div class="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+              <i data-lucide="git-branch" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-base">Agile &amp; Git Workflow</h3>
+            <p class="text-sm text-slate-400">Structured Git &amp; GitHub version control, testing, debugging, and team delivery.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKILLS SECTION -->
+    <section id="skills" class="py-20 px-4 sm:px-6 reveal">
+      <div class="max-w-6xl mx-auto space-y-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-sky-400">Technical Arsenal</p>
+            <h2 class="text-3xl sm:text-4xl font-bold mt-1">Skills &amp; Technologies</h2>
+          </div>
+
+          <!-- Skill Filter Tabs -->
+          <div id="skill-filters" class="flex flex-wrap gap-2">
+            <button data-filter="all" class="skill-tab active px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-white transition-all">All</button>
+            <button data-filter="frontend" class="skill-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold glass-card hover:border-sky-400/50 transition-all">Frontend</button>
+            <button data-filter="styling" class="skill-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold glass-card hover:border-sky-400/50 transition-all">Styling &amp; UI</button>
+            <button data-filter="backend" class="skill-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold glass-card hover:border-sky-400/50 transition-all">Backend &amp; CMS</button>
+            <button data-filter="tools" class="skill-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold glass-card hover:border-sky-400/50 transition-all">Tools &amp; APIs</button>
+          </div>
+        </div>
+
+        <div id="skills-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPERIENCE TIMELINE -->
+    <section id="experience" class="py-20 px-4 sm:px-6 reveal">
+      <div class="max-w-6xl mx-auto space-y-10">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-widest text-sky-400">Career Journey</p>
+          <h2 class="text-3xl sm:text-4xl font-bold mt-1">Employment History</h2>
+        </div>
+
+        <div class="relative space-y-6 before:absolute before:left-4 sm:before:left-6 before:top-2 before:bottom-2 before:w-0.5 before:bg-gradient-to-b before:from-sky-400 before:via-violet-500 before:to-transparent">
+          <!-- Role 1 -->
+          <div class="relative pl-12 sm:pl-16">
+            <span class="absolute left-2 sm:left-4 top-6 w-4 h-4 rounded-full bg-sky-400 ring-4 ring-sky-400/20"></span>
+            <div class="tilt-card glass-card rounded-2xl p-6 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-lg font-bold">Front End React JS &amp; Vue.JS Developer</h3>
+                  <p class="text-sm font-medium text-sky-400">Apricart · Karachi</p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Feb 2022 – Present</span>
+              </div>
+              <ul class="text-sm text-slate-400 space-y-1.5 list-disc list-inside">
+                <li>Specializing in responsive, high-performance, user-friendly web applications using React.js and Vue.js.</li>
+                <li>Developing reusable UI components, optimizing application performance, and integrating RESTful APIs.</li>
+                <li>Building seamless UX with Redux, Vuex, Axios, Tailwind CSS, and Bootstrap while following Agile &amp; Git best practices.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Role 2 -->
+          <div class="relative pl-12 sm:pl-16">
+            <span class="absolute left-2 sm:left-4 top-6 w-4 h-4 rounded-full bg-violet-400 ring-4 ring-violet-400/20"></span>
+            <div class="tilt-card glass-card rounded-2xl p-6 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-lg font-bold">Front End &amp; WordPress Developer</h3>
+                  <p class="text-sm font-medium text-violet-400">VideozLab · Karachi</p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-semibold glass-card text-slate-300">Jun 2021 – Feb 2022</span>
+              </div>
+              <ul class="text-sm text-slate-400 space-y-1.5 list-disc list-inside">
+                <li>Developed front-end architecture that improved website scalability and performance.</li>
+                <li>Built a full-stack web application from scratch, including back-end services, front-end interface, and database.</li>
+                <li>Implemented AJAX &amp; JSON for seamless front-end/back-end data exchange and resolved customer issues promptly.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Role 3 -->
+          <div class="relative pl-12 sm:pl-16">
+            <span class="absolute left-2 sm:left-4 top-6 w-4 h-4 rounded-full bg-indigo-400 ring-4 ring-indigo-400/20"></span>
+            <div class="tilt-card glass-card rounded-2xl p-6 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-lg font-bold">Front End Developer</h3>
+                  <p class="text-sm font-medium text-indigo-400">Q Technology · Karachi</p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-semibold glass-card text-slate-300">Feb 2021 – Jun 2021</span>
+              </div>
+              <ul class="text-sm text-slate-400 space-y-1.5 list-disc list-inside">
+                <li>Created and maintained responsive web and mobile sites using HTML5, CSS3, JavaScript, jQuery, Bootstrap 3/4/5, and WordPress.</li>
+                <li>Focused on usability, modern web design, and effective cross-team communication.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Role 4 -->
+          <div class="relative pl-12 sm:pl-16">
+            <span class="absolute left-2 sm:left-4 top-6 w-4 h-4 rounded-full bg-slate-400 ring-4 ring-slate-400/20"></span>
+            <div class="tilt-card glass-card rounded-2xl p-6 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-lg font-bold">Java Intern</h3>
+                  <p class="text-sm font-medium text-slate-300">GMC · Karachi</p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-semibold glass-card text-slate-300">Sep 2017 – Nov 2017</span>
+              </div>
+              <p class="text-sm text-slate-400">Resolved basic bugs and assisted senior developers with core development tasks.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURED WORK / PROJECTS -->
+    <section id="projects" class="py-20 px-4 sm:px-6 reveal">
+      <div class="max-w-6xl mx-auto space-y-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-sky-400">Selected Work</p>
+            <h2 class="text-3xl sm:text-4xl font-bold mt-1">Featured Engineering Highlights</h2>
+            <p class="text-sm text-slate-400 mt-1">Derived from production roles — click any card for architecture details.</p>
+          </div>
+          <div id="project-filters" class="flex flex-wrap gap-2">
+            <button data-cat="all" class="proj-tab active px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-white transition-all">All</button>
+            <button data-cat="react-vue" class="proj-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold glass-card hover:border-sky-400/50 transition-all">React &amp; Vue</button>
+            <button data-cat="fullstack" class="proj-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold glass-card hover:border-sky-400/50 transition-all">Full-Stack</button>
+            <button data-cat="ui-wp" class="proj-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold glass-card hover:border-sky-400/50 transition-all">WordPress &amp; UI</button>
+          </div>
+        </div>
+
+        <div id="projects-grid" class="grid md:grid-cols-3 gap-6">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- EDUCATION, LANGUAGES & HOBBIES -->
+    <section id="education" class="py-20 px-4 sm:px-6 reveal">
+      <div class="max-w-6xl mx-auto grid lg:grid-cols-12 gap-6">
+        <!-- Education -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-sky-400">Academic Background</p>
+            <h2 class="text-2xl font-bold mt-1">Education</h2>
+          </div>
+
+          <div class="space-y-5">
+            <div class="p-4 rounded-2xl bg-slate-900/50 border border-slate-800/70 space-y-1">
+              <div class="flex flex-wrap justify-between gap-2">
+                <h3 class="font-bold text-base">BE Computer System Engineering</h3>
+                <span class="text-xs font-semibold text-sky-400">Apr 2013 – Apr 2017</span>
+              </div>
+              <p class="text-sm text-slate-400">Jamia Hamdard University, Karachi</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-900/50 border border-slate-800/70 space-y-1">
+              <div class="flex flex-wrap justify-between gap-2">
+                <h3 class="font-bold text-base">HSC (Pre-Engineering)</h3>
+                <span class="text-xs font-semibold text-violet-400">May 2009 – May 2011</span>
+              </div>
+              <p class="text-sm text-slate-400">BISE (Mirpurkhas, Sindh), Umerkot</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Languages & Hobbies -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-violet-400">Communication &amp; Interests</p>
+            <h2 class="text-2xl font-bold mt-1">Languages &amp; Hobbies</h2>
+          </div>
+
+          <div class="space-y-3.5">
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="font-medium">Sindhi</span>
+                <span class="text-xs text-slate-400">Native</span>
+              </div>
+              <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full w-full bg-gradient-to-r from-sky-400 to-violet-500 rounded-full"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="font-medium">Urdu</span>
+                <span class="text-xs text-slate-400">Fluent</span>
+              </div>
+              <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full w-[90%] bg-gradient-to-r from-sky-400 to-violet-500 rounded-full"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="font-medium">English</span>
+                <span class="text-xs text-slate-400">Proficient</span>
+              </div>
+              <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full w-[78%] bg-gradient-to-r from-sky-400 to-violet-500 rounded-full"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800/70">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Hobbies</p>
+            <div class="flex flex-wrap gap-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/10 text-sky-400 text-xs font-medium border border-sky-500/20">
+                <i data-lucide="trophy" class="w-3.5 h-3.5"></i> Playing Cricket
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-500/10 text-violet-400 text-xs font-medium border border-violet-500/20">
+                <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Reading Books &amp; Newspaper
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT SECTION -->
+    <section id="contact" class="py-20 px-4 sm:px-6 reveal">
+      <div class="max-w-6xl mx-auto glass-card rounded-3xl p-6 sm:p-10 grid lg:grid-cols-12 gap-8">
+        <div class="lg:col-span-5 space-y-5">
+          <p class="text-xs font-bold uppercase tracking-widest text-sky-400">Let's Connect</p>
+          <h2 class="text-3xl font-bold">Have a project or role in mind?</h2>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            Feel free to reach out directly via email, phone, or LinkedIn. Always open to discussing React.js, Next.js, Vue.js, and front-end architecture opportunities.
+          </p>
+
+          <div class="space-y-3 pt-2">
+            <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/50 border border-slate-800/70">
+              <div class="flex items-center gap-3 min-w-0">
+                <i data-lucide="mail" class="w-4 h-4 text-sky-400 shrink-0"></i>
+                <span class="text-sm truncate">vinodkumarlakhani1@gmail.com</span>
+              </div>
+              <button data-copy="vinodkumarlakhani1@gmail.com" class="copy-btn text-xs font-semibold text-sky-400 hover:underline shrink-0 ml-2">Copy</button>
+            </div>
+
+            <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/50 border border-slate-800/70">
+              <div class="flex items-center gap-3">
+                <i data-lucide="phone" class="w-4 h-4 text-violet-400 shrink-0"></i>
+                <span class="text-sm">03363785176</span>
+              </div>
+              <button data-copy="03363785176" class="copy-btn text-xs font-semibold text-sky-400 hover:underline">Copy</button>
+            </div>
+
+            <div class="flex items-center gap-3 pt-1">
+              <a href="https://www.linkedin.com/in/vinodkumarlakhani/" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-sky-500/15 text-sky-400 border border-sky-500/25 text-xs font-semibold hover:bg-sky-500/25 transition-all">
+                <i data-lucide="linkedin" class="w-4 h-4"></i> LinkedIn
+              </a>
+              <a href="https://github.com/Vinodkumarlakhani1" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-violet-500/15 text-violet-400 border border-violet-500/25 text-xs font-semibold hover:bg-violet-500/25 transition-all">
+                <i data-lucide="github" class="w-4 h-4"></i> GitHub
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <form id="contact-form" class="lg:col-span-7 space-y-4">
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label for="c-name" class="block text-xs font-semibold text-slate-400 mb-1.5">Your Name</label>
+              <input id="c-name" type="text" required placeholder="Recruiter / Client Name" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/60 border border-slate-700/70 focus:border-sky-400 focus:outline-none text-sm" />
+            </div>
+            <div>
+              <label for="c-email" class="block text-xs font-semibold text-slate-400 mb-1.5">Your Email</label>
+              <input id="c-email" type="email" required placeholder="name@company.com" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/60 border border-slate-700/70 focus:border-sky-400 focus:outline-none text-sm" />
+            </div>
+          </div>
+          <div>
+            <label for="c-msg" class="block text-xs font-semibold text-slate-400 mb-1.5">Message</label>
+            <textarea id="c-msg" rows="4" required placeholder="Tell me about your project or role..." class="w-full px-4 py-2.5 rounded-xl bg-slate-900/60 border border-slate-700/70 focus:border-sky-400 focus:outline-none text-sm"></textarea>
+          </div>
+          <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-violet-500 hover:from-sky-400 hover:to-violet-400 text-white font-semibold text-sm shadow-lg shadow-sky-500/20 transition-all">
+            <i data-lucide="send" class="w-4 h-4"></i> Compose Email to Vinod
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="relative z-10 border-t border-slate-800/60 py-8 px-4 text-center text-xs text-slate-500">
+    <p>&copy; 2026 Vinod Kumar · Built with React / Next.js &amp; Three.js 3D · Karachi, Pakistan</p>
+  </footer>
+
+  <!-- Project Detail Modal -->
+  <div id="project-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="glass-card max-w-lg w-full rounded-3xl p-6 sm:p-7 space-y-4 relative">
+      <button id="close-proj-modal" aria-label="Close modal" class="absolute top-5 right-5 p-2 rounded-lg hover:bg-slate-800/60">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <span id="modal-badge" class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-400"></span>
+      <h3 id="modal-title" class="text-xl font-bold"></h3>
+      <p id="modal-desc" class="text-sm text-slate-300 leading-relaxed"></p>
+      <div id="modal-highlights" class="space-y-1.5 text-sm text-slate-400"></div>
+      <div id="modal-tags" class="flex flex-wrap gap-2 pt-2"></div>
+    </div>
+  </div>
+
+  <!-- Resume Summary Modal -->
+  <div id="cv-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="glass-card max-w-2xl w-full max-h-[85vh] overflow-y-auto rounded-3xl p-6 sm:p-8 space-y-5 relative">
+      <button id="close-cv-modal" aria-label="Close resume modal" class="absolute top-5 right-5 p-2 rounded-lg hover:bg-slate-800/60">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div class="border-b border-slate-800 pb-4">
+        <h3 class="text-2xl font-bold">Vinod Kumar</h3>
+        <p class="text-sm text-sky-400 font-medium">Software Developer · Karachi, Pakistan</p>
+        <p class="text-xs text-slate-400 mt-1">vinodkumarlakhani1@gmail.com · 03363785176 · linkedin.com/in/vinodkumarlakhani/</p>
+      </div>
+      <div class="space-y-3 text-sm text-slate-300">
+        <p><strong>Current Role:</strong> Front End React JS &amp; Vue.JS Developer at Apricart, Karachi (Feb 2022 – Present)</p>
+        <p><strong>Previous Roles:</strong> Front End &amp; WordPress Developer at VideozLab (Jun 2021 – Feb 2022), Front End Developer at Q Technology (Feb 2021 – Jun 2021), Java Intern at GMC (Sep 2017 – Nov 2017)</p>
+        <p><strong>Education:</strong> BE Computer System Engineering, Jamia Hamdard University, Karachi (2013 – 2017)</p>
+        <p><strong>Core Stack:</strong> React.js, Next.js, Vue.js, TypeScript, Redux, Vuex, Tailwind CSS, Bootstrap, PHP, Laravel, WordPress, MySQL, Git &amp; GitHub</p>
+      </div>
+      <div class="flex justify-end gap-3 pt-2">
+        <button id="print-cv-btn" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold">
+          <i data-lucide="printer" class="w-4 h-4"></i> Print / Save PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. Initialize Lucide Icons
+    lucide.createIcons();
+
+    // 2. Data Arrays (100% grounded in CV)
+    const SKILLS = [
+      { name: 'React JS & Redux', cat: 'frontend', level: 'Expert' },
+      { name: 'Next.js', cat: 'frontend', level: 'Advanced' },
+      { name: 'Vue.js & Vuex', cat: 'frontend', level: 'Expert' },
+      { name: 'TypeScript', cat: 'frontend', level: 'Advanced' },
+      { name: 'JavaScript (ES6+)', cat: 'frontend', level: 'Expert' },
+      { name: 'Angular JS', cat: 'frontend', level: 'Intermediate' },
+      { name: 'jQuery', cat: 'frontend', level: 'Advanced' },
+      { name: 'Tailwind CSS', cat: 'styling', level: 'Expert' },
+      { name: 'Bootstrap 3/4/5', cat: 'styling', level: 'Expert' },
+      { name: 'HTML5 & CSS3', cat: 'styling', level: 'Expert' },
+      { name: 'PHP & Laravel', cat: 'backend', level: 'Intermediate' },
+      { name: 'WordPress', cat: 'backend', level: 'Advanced' },
+      { name: 'MySQL', cat: 'backend', level: 'Intermediate' },
+      { name: 'Git & GitHub', cat: 'tools', level: 'Advanced' },
+      { name: 'RESTful APIs & Axios', cat: 'tools', level: 'Expert' },
+      { name: 'AJAX & JSON', cat: 'tools', level: 'Advanced' }
+    ];
+
+    const PROJECTS = [
+      {
+        id: 'apricart-ui',
+        cat: 'react-vue',
+        badge: 'Apricart · Production',
+        title: 'Reusable E-Commerce UI & State System',
+        summary: 'High-performance storefront components, RESTful API integration, and state management with Redux & Vuex.',
+        highlights: [
+          'Built modular, reusable UI components in React.js and Vue.js',
+          'Integrated RESTful APIs via Axios with optimized rendering performance',
+          'Styled pixel-perfect responsive layouts using Tailwind CSS & Bootstrap'
+        ],
+        tags: ['React.js', 'Vue.js', 'Redux', 'Vuex', 'Tailwind CSS', 'Axios']
+      },
+      {
+        id: 'videozlab-fullstack',
+        cat: 'fullstack',
+        badge: 'VideozLab · Full-Stack',
+        title: 'Full-Stack Web App & AJAX Data Engine',
+        summary: 'End-to-end web application built from scratch covering database schema, back-end services, and responsive UI.',
+        highlights: [
+          'Architected scalable front-end structure improving site speed',
+          'Implemented seamless async data exchange using AJAX & JSON',
+          'Developed back-end services and MySQL database integration'
+        ],
+        tags: ['PHP', 'MySQL', 'AJAX', 'JSON', 'WordPress', 'JavaScript']
+      },
+      {
+        id: 'qtech-responsive',
+        cat: 'ui-wp',
+        badge: 'Q Technology · Web & Mobile',
+        title: 'Responsive Web & WordPress Experiences',
+        summary: 'Cross-device web and mobile interfaces designed for usability, clean aesthetics, and fast maintenance.',
+        highlights: [
+          'Crafted mobile-first layouts with HTML5, CSS3, Bootstrap 3/4/5 & jQuery',
+          'Maintained and customized WordPress business websites',
+          'Collaborated directly with clients to realize their online vision'
+        ],
+        tags: ['HTML5', 'CSS3', 'Bootstrap', 'jQuery', 'WordPress']
+      }
+    ];
+
+    // 3. Render Skills
+    const skillsGrid = document.getElementById('skills-grid');
+    function renderSkills(filter) {
+      const list = filter === 'all' ? SKILLS : SKILLS.filter(s => s.cat === filter);
+      skillsGrid.innerHTML = list.map(s => `
+        <div class="tilt-card glass-card rounded-2xl p-4 flex flex-col justify-between gap-2 hover:border-sky-400/50 transition-all">
+          <div class="font-semibold text-sm">${s.name}</div>
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400">${s.cat}</span>
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-sky-500/15 text-sky-400">${s.level}</span>
+          </div>
+        </div>
+      `).join('');
+      attachTilt();
+    }
+    renderSkills('all');
+
+    document.querySelectorAll('.skill-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.skill-tab').forEach(b => {
+          b.classList.remove('active', 'bg-sky-500', 'text-white');
+          b.classList.add('glass-card');
+        });
+        btn.classList.add('active', 'bg-sky-500', 'text-white');
+        btn.classList.remove('glass-card');
+        renderSkills(btn.dataset.filter);
+      });
+    });
+
+    // 4. Render Projects
+    const projectsGrid = document.getElementById('projects-grid');
+    function renderProjects(cat) {
+      const list = cat === 'all' ? PROJECTS : PROJECTS.filter(p => p.cat === cat);
+      projectsGrid.innerHTML = list.map(p => `
+        <div data-proj-id="${p.id}" class="proj-card tilt-card glass-card rounded-2xl p-6 flex flex-col justify-between gap-4 cursor-pointer hover:border-sky-400/60 transition-all">
+          <div class="space-y-3">
+            <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-400">${p.badge}</span>
+            <h3 class="text-lg font-bold">${p.title}</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">${p.summary}</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-2">
+            ${p.tags.map(t => `<span class="px-2 py-0.5 rounded-md text-[11px] bg-slate-800/80 text-slate-300 border border-slate-700/60">${t}</span>`).join('')}
+          </div>
+        </div>
+      `).join('');
+      attachTilt();
+      document.querySelectorAll('.proj-card').forEach(card => {
+        card.addEventListener('click', () => openProjectModal(card.dataset.projId));
+      });
+    }
+    renderProjects('all');
+
+    document.querySelectorAll('.proj-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.proj-tab').forEach(b => {
+          b.classList.remove('active', 'bg-sky-500', 'text-white');
+          b.classList.add('glass-card');
+        });
+        btn.classList.add('active', 'bg-sky-500', 'text-white');
+        btn.classList.remove('glass-card');
+        renderProjects(btn.dataset.cat);
+      });
+    });
+
+    // 5. Modals
+    const projModal = document.getElementById('project-modal');
+    function openProjectModal(id) {
+      const p = PROJECTS.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('modal-badge').textContent = p.badge;
+      document.getElementById('modal-title').textContent = p.title;
+      document.getElementById('modal-desc').textContent = p.summary;
+      document.getElementById('modal-highlights').innerHTML = p.highlights.map(h => `<div class="flex items-start gap-2"><span class="text-sky-400">•</span><span>${h}</span></div>`).join('');
+      document.getElementById('modal-tags').innerHTML = p.tags.map(t => `<span class="px-2.5 py-1 rounded-lg text-xs bg-sky-500/15 text-sky-400">${t}</span>`).join('');
+      projModal.classList.remove('hidden');
+      projModal.classList.add('flex');
+    }
+    document.getElementById('close-proj-modal').addEventListener('click', () => {
+      projModal.classList.add('hidden');
+      projModal.classList.remove('flex');
+    });
+
+    const cvModal = document.getElementById('cv-modal');
+    function openCvModal() {
+      cvModal.classList.remove('hidden');
+      cvModal.classList.add('flex');
+    }
+    document.getElementById('open-cv-modal').addEventListener('click', openCvModal);
+    document.getElementById('open-cv-modal-mobile').addEventListener('click', openCvModal);
+    document.getElementById('close-cv-modal').addEventListener('click', () => {
+      cvModal.classList.add('hidden');
+      cvModal.classList.remove('flex');
+    });
+    document.getElementById('print-cv-btn').addEventListener('click', () => window.print());
+
+    // 6. Copy & Toast
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toast-msg');
+    function showToast(msg) {
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2600);
+    }
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.copy;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).then(() => showToast(`Copied: ${val}`)).catch(() => fallbackCopy(val));
+        } else {
+          fallbackCopy(val);
+        }
+      });
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(`Copied: ${text}`);
+    }
+
+    // 7. Contact Form
+    document.getElementById('contact-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('c-name').value.trim();
+      const email = document.getElementById('c-email').value.trim();
+      const msg = document.getElementById('c-msg').value.trim();
+      const subject = encodeURIComponent(`Portfolio Inquiry from ${name}`);
+      const body = encodeURIComponent(`From: ${name} (${email})\n\n${msg}`);
+      window.open(`mailto:vinodkumarlakhani1@gmail.com?subject=${subject}&body=${body}`, '_blank');
+      showToast('Opening email client...');
+      e.target.reset();
+    });
+
+    // 8. Theme Toggle & Mobile Menu
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.addEventListener('click', () => {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      const isDark = html.classList.contains('dark');
+      document.body.classList.toggle('bg-slate-950', isDark);
+      document.body.classList.toggle('text-slate-100', isDark);
+      document.body.classList.toggle('bg-slate-50', !isDark);
+      document.body.classList.toggle('text-slate-900', !isDark);
+    });
+
+    const mobileMenu = document.getElementById('mobile-menu');
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+    document.querySelectorAll('.mobile-nav-link').forEach(link => {
+      link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+    });
+
+    // 9. Typing Role Animation
+    const roles = ['React.js & Next.js', 'Vue.js & Vuex', '3D Web Experiences', 'Responsive UI Systems'];
+    let roleIdx = 0;
+    const roleEl = document.getElementById('typed-role');
+    setInterval(() => {
+      roleIdx = (roleIdx + 1) % roles.length;
+      roleEl.textContent = roles[roleIdx];
+    }, 2600);
+
+    // 10. 3D Tilt Cards
+    function attachTilt() {
+      document.querySelectorAll('.tilt-card').forEach(card => {
+        card.onmousemove = (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width - 0.5;
+          const y = (e.clientY - rect.top) / rect.height - 0.5;
+          card.style.transform = `perspective(1000px) rotateX(${(-y * 10).toFixed(2)}deg) rotateY(${(x * 10).toFixed(2)}deg) scale3d(1.02,1.02,1.02)`;
+        };
+        card.onmouseleave = () => {
+          card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)';
+        };
+      });
+    }
+    attachTilt();
+
+    // 11. Scroll Reveal
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // 12. Three.js 3D Interactive Scene
+    window.addEventListener('load', () => {
+      if (typeof THREE === 'undefined') return;
+      const canvas = document.getElementById('bg-canvas');
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 28;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      // Wireframe Icosahedron
+      const icoGeo = new THREE.IcosahedronGeometry(7.5, 1);
+      const icoMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.22 });
+      const ico = new THREE.Mesh(icoGeo, icoMat);
+      ico.position.set(10, 2, -6);
+      scene.add(ico);
+
+      // Orbital Torus Ring
+      const torusGeo = new THREE.TorusGeometry(11, 0.08, 16, 100);
+      const torusMat = new THREE.MeshBasicMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0.35 });
+      const torus = new THREE.Mesh(torusGeo, torusMat);
+      torus.position.set(10, 2, -6);
+      torus.rotation.x = Math.PI / 3;
+      scene.add(torus);
+
+      // Particle Starfield
+      const pCount = 550;
+      const pGeo = new THREE.BufferGeometry();
+      const positions = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount * 3; i++) {
+        positions[i] = (Math.random() - 0.5) * 90;
+      }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const pMat = new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.18, transparent: true, opacity: 0.65 });
+      const particles = new THREE.Points(pGeo, pMat);
+      scene.add(particles);
+
+      let mouseX = 0, mouseY = 0;
+      window.addEventListener('mousemove', (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        ico.rotation.x += 0.0025;
+        ico.rotation.y += 0.0035;
+        torus.rotation.z += 0.002;
+        particles.rotation.y += 0.0006;
+
+        camera.position.x += (mouseX * 2.5 - camera.position.x) * 0.04;
+        camera.position.y += (-mouseY * 2.0 - camera.position.y) * 0.04;
+        camera.lookAt(scene.position);
+        renderer.render(scene, camera);
+      }
+      animate();
+    });
+  </script>
+</body>
+</html>
